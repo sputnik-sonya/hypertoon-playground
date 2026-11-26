@@ -8,10 +8,9 @@ namespace Evets
     public class SkyboxGUI
     {
         private static class Info {
-            private const string Version = "1.4.2";
-            private const string Message = "by evets.";
+            private const string Version = "1.5";
     
-            public static readonly string FullInfo = $"{Message} {Version}";
+            public static readonly string FullInfo = $"{Version}";
         }
         
         public static void DrawLogo()
@@ -53,15 +52,13 @@ namespace Evets
             
             GUIStyle messageStyle = new GUIStyle();
             messageStyle.fontSize = 12;
-            messageStyle.fontStyle = FontStyle.Bold;
             messageStyle.normal.textColor = new Color(.7f, .7f, .7f);
             
             string coloredTitle = "<color=#7ad8f4>S</color><color=#7acaf4>k</color><color=#7abcf4>y</color>" +
                                   "<color=#7ab1f4>b</color><color=#7aaaf4>o</color><color=#7a98f4>x</color>";
             EditorGUILayout.LabelField(coloredTitle, titleStyle);
             EditorGUILayout.LabelField(Info.FullInfo, subtitleStyle);
-            EditorGUILayout.LabelField("Please refer to README for starter guide and detailed documentation." +
-                                       "\nContact: evets.dev@gmail.com", messageStyle);
+            EditorGUILayout.LabelField("Support: evets.dev@gmail.com", messageStyle);
             
             EditorGUILayout.Space(20);
             Rect r = GUILayoutUtility.GetRect(GUIContent.none, GUIStyle.none, GUILayout.Height(1));
@@ -70,6 +67,58 @@ namespace Evets
         }
     }
     
+    /// <summary>
+    /// Shows the referenced SkyboxSettings asset inline, under the controller's own fields,
+    /// so the sky can be tuned from the Sky prefab without selecting the asset.
+    /// </summary>
+    [CustomEditor(typeof(SkyboxController)), CanEditMultipleObjects]
+    public class SkyboxControllerInspector : Editor
+    {
+        private bool settingsFoldout = true; // static so it stays open across selections
+        private SerializedProperty skyboxSettings;
+        private Editor settingsEditor;
+
+        private void OnEnable()
+        {
+            skyboxSettings = serializedObject.FindProperty("skyboxSettings");
+        }
+
+        private void OnDisable()
+        {
+            if (settingsEditor) DestroyImmediate(settingsEditor);
+        }
+
+        public override void OnInspectorGUI()
+        {
+            DrawDefaultInspector();
+
+            EditorGUILayout.Space();
+            if (skyboxSettings.hasMultipleDifferentValues)
+            {
+                EditorGUILayout.HelpBox("Select controllers that share the same Skybox Settings to edit them here.", MessageType.None);
+                return;
+            }
+            var settings = skyboxSettings.objectReferenceValue as SkyboxSettings;
+            if (!settings)
+            {
+                EditorGUILayout.HelpBox("Assign Skybox Settings to edit them here.", MessageType.None);
+                return;
+            }
+
+            settingsFoldout = EditorGUILayout.Foldout(settingsFoldout, $"Skybox Settings: {settings.name}", true,
+                new GUIStyle(EditorStyles.foldout) { fontStyle = FontStyle.Bold });
+            if (!settingsFoldout) return;
+
+            EditorGUILayout.HelpBox("These fields edit the shared Skybox Settings asset, not this object: " +
+                                    "changes apply everywhere the asset is used.", MessageType.None);
+            CreateCachedEditor(settings, typeof(SkyboxEditorInspector), ref settingsEditor);
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                settingsEditor.OnInspectorGUI();
+            }
+        }
+    }
+
     [CustomEditor(typeof(SkyboxSettings)), CanEditMultipleObjects]
     public class SkyboxEditorInspector : Editor
     {
@@ -263,7 +312,7 @@ namespace Evets
                 if (!sunColorCustomizeSwitch.boolValue)
                 {
                     EditorGUI.indentLevel++;
-                    EditorGUILayout.HelpBox("Sun colors are controlled by Directional Light color by default", MessageType.None);
+                    EditorGUILayout.HelpBox("Sun colors follow the Sun Light color on the SkyboxController by default", MessageType.None);
                     EditorGUI.indentLevel--;
                 }
                 EditorGUILayout.PropertyField(sunTextureSwitch);

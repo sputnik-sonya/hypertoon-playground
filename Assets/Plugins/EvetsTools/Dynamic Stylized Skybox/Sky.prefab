@@ -35,7 +35,6 @@ Transform:
   - {fileID: 1304572720993741072}
   - {fileID: 1199800916870041662}
   - {fileID: 8527907699279268194}
-  - {fileID: 7906761160223148450}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: -338.66602, y: -275.461, z: -679.472}
 --- !u!114 &5800540930134880059
@@ -55,11 +54,26 @@ MonoBehaviour:
   moon: {fileID: 6954085123384147585}
   moon1: {fileID: 1304572720993741072}
   moon2: {fileID: 1199800916870041662}
+  isMatchingDirectionalLightWithSun: 1
   directionalLight: {fileID: 5984115629042558608}
-  directionalLightMatchingSpeed: 10
+  sunLight:
+    color: {r: 1, g: 1, b: 1, a: 1}
+    intensity: 1
+  moonLight:
+    color: {r: 0.65, g: 0.75, b: 1, a: 1}
+    intensity: 0.15
+  moon1Light:
+    color: {r: 0.65, g: 0.75, b: 1, a: 1}
+    intensity: 0.15
+  moon2Light:
+    color: {r: 0.65, g: 0.75, b: 1, a: 1}
+    intensity: 0.15
+  scaleMoonLightByPhase: 1
+  lightOffElevation: 0
+  lightFullElevation: 10
+  handoffDuration: 1
+  isRotatingSun: 1
   dayTime: 16
-  sunsetThresholdAngle: 70
-  sunsetLeewayAngle: 30
 --- !u!1 &1143536616011507450
 GameObject:
   m_ObjectHideFlags: 0
@@ -210,7 +224,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5658532036081225491}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.16500552, y: -0.30873257, z: 0.9354621, w: 0.048662603}
+  m_LocalRotation: {x: -0.1650055, y: -0.3087326, z: 0.9354621, w: 0.04866258}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -302,68 +316,3 @@ MonoBehaviour:
   m_LightCookieSize: {x: 1, y: 1}
   m_LightCookieOffset: {x: 0, y: 0}
   m_SoftShadowQuality: 0
---- !u!1 &7078340303185125795
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7906761160223148450}
-  - component: {fileID: 2197527016275162744}
-  m_Layer: 0
-  m_Name: Skybox Reflection Probe
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &7906761160223148450
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7078340303185125795}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4675442462359392328}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!215 &2197527016275162744
-ReflectionProbe:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7078340303185125795}
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Type: 0
-  m_Mode: 1
-  m_RefreshMode: 1
-  m_TimeSlicingMode: 0
-  m_Resolution: 16
-  m_UpdateFrequency: 0
-  m_BoxSize: {x: 500, y: 500, z: 500}
-  m_BoxOffset: {x: 0, y: 0, z: 0}
-  m_NearClip: 0.3
-  m_FarClip: 1000
-  m_ShadowDistance: 100
-  m_ClearFlags: 1
-  m_BackGroundColor: {r: 0, g: 0, b: 0, a: 0}
-  m_CullingMask:
-    serializedVersion: 2
-    m_Bits: 0
-  m_IntensityMultiplier: 1
-  m_BlendDistance: 1
-  m_HDR: 1
-  m_BoxProjection: 0
-  m_RenderDynamicObjects: 0
-  m_UseOcclusionCulling: 1
-  m_Importance: 1
-  m_CustomBakedTexture: {fileID: 0}

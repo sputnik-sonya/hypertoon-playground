@@ -66,6 +66,8 @@ namespace Evets
         [Range(0f, .1f), SerializeField] private float cloudSpeed = .01f;
         [Range(0f, 1f), SerializeField] public float cloudiness = 0f;
 
+        public int MoonCount => moonCount;
+
         private void OnValidate()
         {
             // refresh shader values on validation

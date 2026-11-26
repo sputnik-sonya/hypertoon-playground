@@ -72,7 +72,7 @@ Shader "Evets/Skybox"
     }
     SubShader
     {
-        Tags { "Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox" }
+        Tags { "Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox" "RenderPipeline"="UniversalPipeline" }
         Cull Off ZWrite Off
 
         Pass
@@ -91,11 +91,16 @@ Shader "Evets/Skybox"
             
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
-            TEXTURE2D(_SunZenithGrad);SAMPLER(sampler_SunZenithGrad);
-            TEXTURE2D(_ViewZenithGrad);SAMPLER(sampler_ViewZenithGrad);
-            TEXTURE2D(_SunViewGrad);SAMPLER(sampler_SunViewGrad);
-            TEXTURE2D(_CloudGrad);SAMPLER(sampler_CloudGrad);
-            TEXTURE2D(_SunColorGrad);SAMPLER(sampler_SunColorGrad);
+            TEXTURE2D(_SunZenithGrad);
+            TEXTURE2D(_ViewZenithGrad);
+            TEXTURE2D(_SunViewGrad);
+            TEXTURE2D(_CloudGrad);
+            TEXTURE2D(_SunColorGrad);
+            // The gradients are indexed by sun height (0 = sun straight down, 1 = straight up), so they
+            // must never wrap. With the textures' Repeat wrap mode, bilinear filtering at u = 1 blended
+            // the day end with the night end (and vice versa at u = 0), flipping day and night at the poles.
+            // This inline sampler forces clamping regardless of the texture import settings.
+            SAMPLER(sampler_GradientLinearClamp);
 
             TEXTURECUBE(_SunCubeMap);SAMPLER(sampler_SunCubeMap);
             TEXTURECUBE(_MoonCubeMap);SAMPLER(sampler_MoonCubeMap);
@@ -125,13 +130,17 @@ Shader "Evets/Skybox"
                 VertexPositionInputs vertexInput = GetVertexPositionInputs(v.posOS.xyz);
     
                 o.posCS = vertexInput.positionCS;
-                o.viewDirWS = vertexInput.positionWS;
+                // The skybox mesh is drawn around the camera, so positionWS = cameraPos + direction.
+                // Using it as the view direction skewed the sky as the camera moved away from the origin.
+// Only rotate the object-space position into world space and drop the translation.
+                o.viewDirWS = TransformObjectToWorldDir(v.posOS.xyz);
                 o.uv = v.uv;
 
                 return o;
             }
 
             float3 _SunDir;
+            float3 _SunLightColor; // set by SkyboxController from its sun light color
             float _SunIntensity;
             float _SunEdgeFalloff, _SunCoreSharpness, _SunHaloStrength;
             float _SunRadius;
@@ -322,10 +331,10 @@ Shader "Evets/Skybox"
                 float sunZenithDot1 = (sunZenithDot + 1) * 0.5;
 
                 // sky colors
-                const float3 sunZenithColor = SAMPLE_TEXTURE2D(_SunZenithGrad, sampler_SunZenithGrad, float2(sunZenithDot1, 0.5)).rgb;
-                const float3 viewZenithColor = SAMPLE_TEXTURE2D(_ViewZenithGrad, sampler_ViewZenithGrad, float2(sunZenithDot1, 0.5)).rgb;
+                const float3 sunZenithColor = SAMPLE_TEXTURE2D(_SunZenithGrad, sampler_GradientLinearClamp, float2(sunZenithDot1, 0.5)).rgb;
+                const float3 viewZenithColor = SAMPLE_TEXTURE2D(_ViewZenithGrad, sampler_GradientLinearClamp, float2(sunZenithDot1, 0.5)).rgb;
                 const float vzMask = pow(saturate(1.0 - viewZenithDot), 4);
-                const float3 sunViewColor = SAMPLE_TEXTURE2D(_SunViewGrad, sampler_SunViewGrad, float2(sunZenithDot1, 0.5)).rgb;
+                const float3 sunViewColor = SAMPLE_TEXTURE2D(_SunViewGrad, sampler_GradientLinearClamp, float2(sunZenithDot1, 0.5)).rgb;
                 const float svMask = pow(saturate(sunViewDot), _SunHaloStrength);
                 
                 // The sun
@@ -339,13 +348,18 @@ Shader "Evets/Skybox"
                     ) * bottom * sunMask + (1 - bottom) * sunMask;
                 const float sunIntersect = SphereIntersect(viewDir, _SunDir, _SunRadius);
                 sunMask = sunIntersect > -1 ? sunMask : 0;
+                // Cut the sun off at the horizon so it sets behind it: without this the whole disc kept
+                // rendering below the horizon until the sun color/light faded out. fwidth keeps the edge
+                // anti-aliased at one pixel wide at any resolution.
+                const float sunHorizonMask = saturate(viewZenithDot / max(fwidth(viewZenithDot), 1e-5) + 0.5);
+                sunMask *= sunHorizonMask;
                 #ifdef _SUN_TEXTURE
                 float3 sunNormal = normalize(_SunDir - viewDir * sunIntersect);
                 float3 sunTexture = GetSunTexture(sunNormal) * _SunTextureStrength + 1 - _SunTextureStrength;
                 #else
                 float3 sunTexture = 1;
                 #endif
-                const float3 sunOverlayColor = _SunColorCustomize == 0 ? _MainLightColor.rgb : SAMPLE_TEXTURE2D(_SunColorGrad, sampler_SunColorGrad, float2(sunZenithDot1, 0.5)).rgb;
+                const float3 sunOverlayColor = _SunColorCustomize == 0 ? _SunLightColor :SAMPLE_TEXTURE2D(_SunColorGrad, sampler_GradientLinearClamp, float2(sunZenithDot1, 0.5)).rgb;
                 float3 sunColor = sunOverlayColor * sunMask * sunTexture;
 
                 // The moon
@@ -437,7 +451,7 @@ Shader "Evets/Skybox"
                 starColor = starColor * cloudBlocking;
                 // darken clouds for night
                 #if _CLOUDS
-                float3 cloudRawColor = SAMPLE_TEXTURE2D(_CloudGrad, sampler_CloudGrad, float2(sunZenithDot1, 0.5)).rgb;
+                float3 cloudRawColor = SAMPLE_TEXTURE2D(_CloudGrad, sampler_GradientLinearClamp, float2(sunZenithDot1, 0.5)).rgb;
                 float3 cloudColoring = (1 - starStrength) * cloudRawColor;
                 #else
                 float3 cloudColoring = 1;
